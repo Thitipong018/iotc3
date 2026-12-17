@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แดชบอร์ด | ระบบควบคุมป่าสน IoT1</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ฉากหลังท้องฟ้า เมฆ ภูเขา และต้นสนไหวตามลม -->
+    <div class="scenery" aria-hidden="true">
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+
+        <svg class="mountain-layer" viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <path fill="#7a9e9f" fill-opacity="0.55" d="M0,224L120,186C240,149,480,75,720,96C960,117,1200,235,1320,261L1440,288L1440,320L0,320Z"></path>
+            <path fill="#4e6e58" fill-opacity="0.75" d="M0,256L160,192C320,128,480,180,680,150C880,120,1080,85,1260,165L1440,245L1440,320L0,320Z"></path>
+            <path fill="#264331" d="M0,288L180,250C360,213,540,277,760,240C980,203,1200,213,1440,272L1440,320L0,320Z"></path>
+        </svg>
+
+        <div class="forest-floor">
+            <div class="pine slow">
+                <svg width="70" height="120" viewBox="0 0 70 120"><polygon points="35,5 5,85 65,85" fill="#1e3d28"/><polygon points="35,28 0,105 70,105" fill="#163020"/><rect x="30" y="105" width="10" height="15" fill="#3b2f2f"/></svg>
+            </div>
+            <div class="pine fast delay-1">
+                <svg width="56" height="96" viewBox="0 0 70 120"><polygon points="35,5 8,80 62,80" fill="#274e34"/><polygon points="35,28 2,105 68,105" fill="#1a3824"/><rect x="30" y="105" width="10" height="15" fill="#3b2f2f"/></svg>
+            </div>
+            <div class="pine med delay-2">
+                <svg width="82" height="135" viewBox="0 0 70 120"><polygon points="35,2 6,75 64,75" fill="#23472f"/><polygon points="35,28 0,105 70,105" fill="#163020"/><rect x="30" y="105" width="10" height="15" fill="#3b2f2f"/></svg>
+            </div>
+            <div class="pine slow delay-1">
+                <svg width="64" height="108" viewBox="0 0 70 120"><polygon points="35,5 6,82 64,82" fill="#2a5237"/><polygon points="35,30 2,105 68,105" fill="#1b3a25"/><rect x="30" y="105" width="10" height="15" fill="#3b2f2f"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <main class="dashboard-wrapper page-enter">
+        <header class="topbar">
+            <div class="topbar-title">
+                <h1>แดชบอร์ดควบคุมระบบ IOT1</h1>
+                <span>ยินดีต้อนรับ, <strong id="userDisplay">ผู้ดูแลระบบ</strong></span>
+            </div>
+            <div class="topbar-actions">
+                <span class="sync-badge" id="syncStatus">กำลังเชื่อมต่อ...</span>
+                <button type="button" class="btn-logout" onclick="BlynkAPI.logout()">ออกจากระบบ</button>
+            </div>
+        </header>
+
+        <section class="grid">
+            <!-- อุณหภูมิ V3 -->
+            <article class="card">
+                <div class="card-label">
+                    <span>อุณหภูมิ (Temperature)</span>
+                    <span class="pin-tag">V3</span>
+                </div>
+                <div class="metric-value">
+                    <span id="tempVal">--</span><span class="metric-unit">°C</span>
+                </div>
+                <p style="font-size: 18px; color: var(--text-muted);">ข้อมูลสภาพอากาศบริเวณภูเขา</p>
+            </article>
+
+            <!-- ความชื้น V2 -->
+            <article class="card">
+                <div class="card-label">
+                    <span>ความชื้น (Humidity)</span>
+                    <span class="pin-tag">V2</span>
+                </div>
+                <div class="metric-value">
+                    <span id="humVal">--</span><span class="metric-unit">%</span>
+                </div>
+                <p style="font-size: 18px; color: var(--text-muted);">ความชื้นสัมพัทธ์ในอากาศ</p>
+            </article>
+
+            <!-- LED1 V0 -->
+            <article class="card">
+                <div class="card-label">
+                    <span>สถานะหลอดไฟ (LED 1)</span>
+                    <span class="pin-tag">V0</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-dot" id="led1Dot"></span>
+                    <span class="status-text" id="led1Text">ปิด (OFF)</span>
+                </div>
+                <button type="button" class="btn-toggle" id="led1Btn" onclick="toggleDevice('LED1')">
+                    เปิดไฟ
+                </button>
+            </article>
+
+            <!-- LED2 ปั๊มน้ำ V1 -->
+            <article class="card">
+                <div class="card-label">
+                    <span>ปั๊มน้ำ (LED 2 / Pump)</span>
+                    <span class="pin-tag">V1</span>
+                </div>
+                <div class="status-row">
+                    <span class="status-dot" id="led2Dot"></span>
+                    <span class="status-text" id="led2Text">ปิด (OFF)</span>
+                </div>
+                <button type="button" class="btn-toggle" id="led2Btn" onclick="toggleDevice('LED2_PUMP')">
+                    เปิดปั๊มน้ำ
+                </button>
+            </article>
+        </section>
+    </main>
+
+    <script src="transition.js"></script>
+    <script src="api.js"></script>
+    <script>
+        if (sessionStorage.getItem("iot_auth") !== "true") {
+            window.location.href = "index.html";
+        }
+
+        document.getElementById("userDisplay").textContent = sessionStorage.getItem("iot_user") || "ผู้ใช้งาน";
+
+        let currentState = { led1: false, led2: false };
+
+        function renderDevice(prefix, isOn, labelOn, labelOff) {
+            const dot = document.getElementById(`${prefix}Dot`);
+            const text = document.getElementById(`${prefix}Text`);
+            const btn = document.getElementById(`${prefix}Btn`);
+
+            if (isOn) {
+                dot.classList.add("on");
+                text.textContent = "เปิด (ON)";
+                btn.textContent = labelOff;
+                btn.classList.add("active");
+            } else {
+                dot.classList.remove("on");
+                text.textContent = "ปิด (OFF)";
+                btn.textContent = labelOn;
+                btn.classList.remove("active");
+            }
+        }
+
+        async function refreshData() {
+            const data = await BlynkAPI.getDashboardData();
+            document.getElementById("tempVal").textContent = data.temp;
+            document.getElementById("humVal").textContent = data.humidity;
+
+            currentState.led1 = data.led1;
+            currentState.led2 = data.led2;
+
+            renderDevice("led1", data.led1, "เปิดไฟ", "ปิดไฟ");
+            renderDevice("led2", data.led2, "เปิดปั๊มน้ำ", "ปิดปั๊มน้ำ");
+
+            const now = new Date().toLocaleTimeString("th-TH");
+            document.getElementById("syncStatus").textContent = `อัปเดตล่าสุด ${now}`;
+        }
+
+        async function toggleDevice(deviceKey) {
+            const pin = BLYNK_CONFIG.PINS[deviceKey];
+            const isLed1 = deviceKey === "LED1";
+            const nextState = !(isLed1 ? currentState.led1 : currentState.led2);
+            const value = nextState ? 1 : 0;
+
+            const ok = await BlynkAPI.updatePin(pin, value);
+            if (ok) {
+                await refreshData();
+            } else {
+                alert("ไม่สามารถส่งคำสั่งไปยัง Blynk ได้ กรุณาลองใหม่อีกครั้ง");
+            }
+        }
+
+        refreshData();
+        setInterval(refreshData, 3000);
+    </script>
+</body>
+</html>

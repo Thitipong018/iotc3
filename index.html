@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ | ระบบควบคุมป่าสน IoT1</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ฉากหลังท้องฟ้า เมฆ ภูเขา และต้นสนไหวตามลม -->
+    <div class="scenery" aria-hidden="true">
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+
+        <svg class="mountain-layer" viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <path fill="#7a9e9f" fill-opacity="0.55" d="M0,224L120,186C240,149,480,75,720,96C960,117,1200,235,1320,261L1440,288L1440,320L0,320Z"></path>
+            <path fill="#4e6e58" fill-opacity="0.75" d="M0,256L160,192C320,128,480,180,680,150C880,120,1080,85,1260,165L1440,245L1440,320L0,320Z"></path>
+            <path fill="#264331" d="M0,288L180,250C360,213,540,277,760,240C980,203,1200,213,1440,272L1440,320L0,320Z"></path>
+        </svg>
+
+        <div class="forest-floor">
+            <div class="pine slow">
+                <svg width="70" height="120" viewBox="0 0 70 120"><polygon points="35,5 5,85 65,85" fill="#1e3d28"/><polygon points="35,28 0,105 70,105" fill="#163020"/><rect x="30" y="105" width="10" height="15" fill="#3b2f2f"/></svg>
+            </div>
+            <div class="pine fast delay-1">
+                <svg width="56" height="96" viewBox="0 0 70 120"><polygon points="35,5 8,80 62,80" fill="#274e34"/><polygon points="35,28 2,105 68,105" fill="#1a3824"/><rect x="30" y="105" width="10" height="15" fill="#3b2f2f"/></svg>
+            </div>
+            <div class="pine med delay-2">
+                <svg width="82" height="135" viewBox="0 0 70 120"><polygon points="35,2 6,75 64,75" fill="#23472f"/><polygon points="35,28 0,105 70,105" fill="#163020"/><rect x="30" y="105" width="10" height="15" fill="#3b2f2f"/></svg>
+            </div>
+            <div class="pine slow delay-1">
+                <svg width="64" height="108" viewBox="0 0 70 120"><polygon points="35,5 6,82 64,82" fill="#2a5237"/><polygon points="35,30 2,105 68,105" fill="#1b3a25"/><rect x="30" y="105" width="10" height="15" fill="#3b2f2f"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <main class="center-wrapper page-enter">
+        <section class="login-card">
+            <div class="brand-header">
+                <h1>ระบบเฝ้าระวังพื้นที่ป่า IoT1</h1>
+                <p>Template: TMPL60LVGLLXu</p>
+            </div>
+
+            <form id="loginForm" autocomplete="off">
+                <div class="form-group">
+                    <label for="username">ชื่อผู้ใช้ (Username)</label>
+                    <input type="text" id="username" placeholder="กรอกชื่อผู้ใช้" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">รหัสผ่าน (Password)</label>
+                    <input type="password" id="password" placeholder="กรอกรหัสผ่าน" required>
+                </div>
+
+                <button type="submit" class="btn-primary" id="loginBtn">เข้าสู่ระบบ</button>
+                <div id="errorMsg" class="error-msg"></div>
+            </form>
+        </section>
+    </main>
+
+    <script src="transition.js"></script>
+    <script src="api.js"></script>
+    <script>
+        const loginForm = document.getElementById("loginForm");
+        const loginBtn = document.getElementById("loginBtn");
+        const errorMsg = document.getElementById("errorMsg");
+
+        loginForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            errorMsg.style.display = "none";
+            loginBtn.disabled = true;
+            loginBtn.textContent = "กำลังตรวจสอบข้อมูล...";
+
+            const user = document.getElementById("username").value.trim();
+            const pass = document.getElementById("password").value.trim();
+
+            const result = await BlynkAPI.login(user, pass);
+
+            if (result.success) {
+                navigateWithWind("dashboard.html");
+            } else {
+                errorMsg.textContent = result.message;
+                errorMsg.style.display = "block";
+                document.getElementById("password").value = "";
+                loginBtn.disabled = false;
+                loginBtn.textContent = "เข้าสู่ระบบ";
+            }
+        });
+    </script>
+</body>
+</html>
